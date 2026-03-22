@@ -25,16 +25,22 @@ export function WinnerVerifier({ initialWinners }: { initialWinners: Winner[] })
   ) {
     setUpdating(winnerId)
 
-    const res = await fetch('/api/winners/verify', {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ winner_id: winnerId, field, value }),
-    })
+    try {
+      const res = await fetch('/api/winners/verify', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ winner_id: winnerId, field, value }),
+      })
 
-    if (res.ok) {
-      setWinners(prev =>
-        prev.map(w => w.id === winnerId ? { ...w, [field]: value } : w)
-      )
+      if (res.ok) {
+        setWinners(prev =>
+          prev.map(w =>
+            w.id === winnerId ? { ...w, [field]: value } : w
+          )
+        )
+      }
+    } catch (err) {
+      console.error('Update failed:', err)
     }
 
     setUpdating(null)
@@ -47,14 +53,15 @@ export function WinnerVerifier({ initialWinners }: { initialWinners: Winner[] })
     return (
       <div className="bg-slate-900 border border-slate-800 rounded-xl p-12 text-center">
         <p className="text-slate-400 text-sm">No winners yet</p>
-        <p className="text-slate-600 text-xs mt-1">Winners will appear here after a draw is published</p>
+        <p className="text-slate-600 text-xs mt-1">
+          Winners will appear here after a draw is published
+        </p>
       </div>
     )
   }
 
   return (
     <div className="space-y-8">
-
       {pending.length > 0 && (
         <section>
           <div className="flex items-center gap-3 mb-4">
@@ -65,6 +72,7 @@ export function WinnerVerifier({ initialWinners }: { initialWinners: Winner[] })
               {pending.length}
             </span>
           </div>
+
           <div className="space-y-3">
             {pending.map(winner => (
               <WinnerCard
@@ -83,6 +91,7 @@ export function WinnerVerifier({ initialWinners }: { initialWinners: Winner[] })
           <h2 className="text-sm font-medium uppercase tracking-wider text-slate-400 mb-4">
             All winners
           </h2>
+
           <div className="space-y-3">
             {reviewed.map(winner => (
               <WinnerCard
@@ -95,7 +104,6 @@ export function WinnerVerifier({ initialWinners }: { initialWinners: Winner[] })
           </div>
         </section>
       )}
-
     </div>
   )
 }
@@ -107,7 +115,11 @@ function WinnerCard({
 }: {
   winner: Winner
   updating: boolean
-  onUpdate: (id: string, field: 'verification_status' | 'payout_status', value: string) => void
+  onUpdate: (
+    id: string,
+    field: 'verification_status' | 'payout_status',
+    value: string
+  ) => void
 }) {
   const matchLabels: Record<string, string> = {
     '5_match': '5-number match',
@@ -126,13 +138,14 @@ function WinnerCard({
     pending: 'bg-slate-800 text-slate-400 border-slate-700',
   }
 
-  const userName = winner.users?.full_name ?? winner.users?.email ?? 'Unknown user'
+  const userName =
+    winner.users?.full_name ?? winner.users?.email ?? 'Unknown user'
+
   const drawMonth = winner.draws?.month_year ?? 'Unknown draw'
   const matchLabel = matchLabels[winner.match_type] ?? winner.match_type
 
   return (
     <div className="bg-slate-900 border border-slate-800 rounded-xl p-5">
-
       <div className="flex items-start justify-between gap-4">
         <div className="flex-1 min-w-0">
           <p className="text-white font-medium truncate">{userName}</p>
@@ -145,19 +158,29 @@ function WinnerCard({
         </div>
 
         <div className="flex flex-col items-end gap-2 shrink-0">
-          <span className={`text-xs px-2 py-0.5 rounded-full border ${verifyBadge[winner.verification_status] ?? verifyBadge.pending}`}>
+          <span
+            className={`text-xs px-2 py-0.5 rounded-full border ${
+              verifyBadge[winner.verification_status] ?? verifyBadge.pending
+            }`}
+          >
             {winner.verification_status}
           </span>
-          <span className={`text-xs px-2 py-0.5 rounded-full border ${payoutBadge[winner.payout_status] ?? payoutBadge.pending}`}>
+
+          <span
+            className={`text-xs px-2 py-0.5 rounded-full border ${
+              payoutBadge[winner.payout_status] ?? payoutBadge.pending
+            }`}
+          >
             {winner.payout_status}
           </span>
         </div>
       </div>
 
+      {/* ✅ FIXED SECTION */}
       {winner.proof_url && (
         <div className="mt-4 p-3 bg-slate-800/50 rounded-lg border border-slate-700">
           <p className="text-slate-500 text-xs mb-1">Proof submitted</p>
-          
+          <a
             href={winner.proof_url}
             target="_blank"
             rel="noopener noreferrer"
@@ -170,7 +193,9 @@ function WinnerCard({
 
       {!winner.proof_url && winner.verification_status === 'pending' && (
         <div className="mt-4 p-3 bg-slate-800/30 rounded-lg border border-slate-700/50">
-          <p className="text-slate-600 text-xs">No proof uploaded yet</p>
+          <p className="text-slate-600 text-xs">
+            No proof uploaded yet
+          </p>
         </div>
       )}
 
@@ -178,49 +203,59 @@ function WinnerCard({
         {winner.verification_status === 'pending' && (
           <>
             <button
-              onClick={() => onUpdate(winner.id, 'verification_status', 'approved')}
+              onClick={() =>
+                onUpdate(winner.id, 'verification_status', 'approved')
+              }
               disabled={updating}
-              className="px-4 py-1.5 bg-emerald-700 hover:bg-emerald-600 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg text-xs font-medium transition-colors"
+              className="px-4 py-1.5 bg-emerald-700 hover:bg-emerald-600 disabled:opacity-50 text-white rounded-lg text-xs"
             >
               {updating ? 'Saving...' : 'Approve'}
             </button>
+
             <button
-              onClick={() => onUpdate(winner.id, 'verification_status', 'rejected')}
+              onClick={() =>
+                onUpdate(winner.id, 'verification_status', 'rejected')
+              }
               disabled={updating}
-              className="px-4 py-1.5 bg-red-900/50 hover:bg-red-800/50 disabled:opacity-50 disabled:cursor-not-allowed border border-red-700 text-red-300 rounded-lg text-xs transition-colors"
+              className="px-4 py-1.5 bg-red-900/50 hover:bg-red-800/50 disabled:opacity-50 border border-red-700 text-red-300 rounded-lg text-xs"
             >
               {updating ? 'Saving...' : 'Reject'}
             </button>
           </>
         )}
 
-        {winner.verification_status === 'approved' && winner.payout_status === 'pending' && (
-          <button
-            onClick={() => onUpdate(winner.id, 'payout_status', 'paid')}
-            disabled={updating}
-            className="px-4 py-1.5 bg-purple-700 hover:bg-purple-600 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-lg text-xs font-medium transition-colors"
-          >
-            {updating ? 'Saving...' : 'Mark as paid'}
-          </button>
-        )}
+        {winner.verification_status === 'approved' &&
+          winner.payout_status === 'pending' && (
+            <button
+              onClick={() =>
+                onUpdate(winner.id, 'payout_status', 'paid')
+              }
+              disabled={updating}
+              className="px-4 py-1.5 bg-purple-700 hover:bg-purple-600 disabled:opacity-50 text-white rounded-lg text-xs"
+            >
+              {updating ? 'Saving...' : 'Mark as paid'}
+            </button>
+          )}
 
-        {winner.verification_status === 'approved' && winner.payout_status === 'paid' && (
-          <span className="px-4 py-1.5 text-emerald-400 text-xs font-medium">
-            Payout complete
-          </span>
-        )}
+        {winner.verification_status === 'approved' &&
+          winner.payout_status === 'paid' && (
+            <span className="px-4 py-1.5 text-emerald-400 text-xs">
+              Payout complete
+            </span>
+          )}
 
         {winner.verification_status === 'rejected' && (
           <button
-            onClick={() => onUpdate(winner.id, 'verification_status', 'pending')}
+            onClick={() =>
+              onUpdate(winner.id, 'verification_status', 'pending')
+            }
             disabled={updating}
-            className="px-4 py-1.5 bg-slate-700 hover:bg-slate-600 disabled:opacity-50 text-slate-300 rounded-lg text-xs transition-colors"
+            className="px-4 py-1.5 bg-slate-700 hover:bg-slate-600 disabled:opacity-50 text-slate-300 rounded-lg text-xs"
           >
             Reset to pending
           </button>
         )}
       </div>
-
     </div>
   )
 }
