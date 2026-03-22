@@ -21,7 +21,7 @@ export default async function AdminPage() {
   const stats = [
     { label: 'Total users', value: totalUsers ?? 0, accent: 'blue' },
     { label: 'Active subscribers', value: activeSubscriptions ?? 0, accent: 'emerald' },
-    { label: 'Total prize pool', value: prizePool ? `£${Number(prizePool.total_pool).toFixed(2)}` : '£0.00', accent: 'amber' },
+    { label: 'Total prize pool', value: prizePool ? `£${Number((prizePool as any).total_pool).toFixed(2)}` : '£0.00', accent: 'amber' },
     { label: 'Pending verifications', value: pendingVerifications ?? 0, accent: 'red' },
   ]
 

@@ -8,8 +8,10 @@ export async function POST(request: NextRequest) {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-    const { data: profile } = await supabase
-      .from('users').select('role').eq('id', user.id).single()
+    const { data: profile } = await (supabase.from('users') as any)
+      .select('role')
+      .eq('id', user.id)
+      .single()
     if (profile?.role !== 'admin') {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
@@ -25,9 +27,9 @@ export async function POST(request: NextRequest) {
         website_url: body.website_url || null,
         is_featured: body.is_featured ?? false,
         is_active: true,
-      })
+      } as any)
       .select()
-      .single()
+      .single() as { data: any, error: any }
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
     return NextResponse.json({ charity: data })
@@ -43,8 +45,10 @@ export async function PATCH(request: NextRequest) {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-    const { data: profile } = await supabase
-      .from('users').select('role').eq('id', user.id).single()
+    const { data: profile } = await (supabase.from('users') as any)
+      .select('role')
+      .eq('id', user.id)
+      .single()
     if (profile?.role !== 'admin') {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
@@ -53,8 +57,7 @@ export async function PATCH(request: NextRequest) {
     const { id, ...updates } = body
     const service = createServiceClient()
 
-    const { error } = await service
-      .from('charities')
+    const { error } = await (service.from('charities') as any)
       .update(updates)
       .eq('id', id)
 

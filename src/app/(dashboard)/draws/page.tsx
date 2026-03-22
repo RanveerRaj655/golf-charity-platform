@@ -6,7 +6,7 @@ export default async function DrawsPage() {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
 
-  const [{ data: draws }, { data: myEntries }] = await Promise.all([
+  const [drawsRes, entriesRes] = await Promise.all([
     supabase
       .from('draws')
       .select('*')
@@ -17,6 +17,22 @@ export default async function DrawsPage() {
       .select('draw_id, match_count, score_snapshot')
       .eq('user_id', user.id),
   ])
+
+  const draws = drawsRes.data as {
+    id: string
+    month_year: string
+    draw_type: string
+    drawn_numbers: number[] | null
+    jackpot_amount: number
+    jackpot_rolled_over: boolean
+    status: string
+  }[] | null
+
+  const myEntries = entriesRes.data as {
+    draw_id: string
+    match_count: number | null
+    score_snapshot: number[]
+  }[] | null
 
   const entryMap = new Map(myEntries?.map(e => [e.draw_id, e]) ?? [])
 

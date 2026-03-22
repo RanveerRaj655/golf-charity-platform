@@ -21,7 +21,7 @@ export async function GET(request: NextRequest) {
     const stripeSubscription = session.subscription as any
 
     if (userId) {
-      await supabase.from('subscriptions').upsert({
+      await (supabase.from('subscriptions') as any).upsert({
         user_id: userId,
         stripe_customer_id: session.customer as string,
         stripe_subscription_id: stripeSubscription.id,

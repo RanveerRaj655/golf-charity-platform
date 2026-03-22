@@ -7,8 +7,8 @@ export default async function HomePage() {
   const { data: { user } } = await supabase.auth.getUser()
   if (user) redirect('/dashboard')
 
-  const { data: charities } = await supabase
-    .from('charities')
+  const { data: charities } = await (supabase
+    .from('charities') as any)
     .select('id, name, description, is_featured')
     .eq('is_featured', true)
     .eq('is_active', true)
@@ -102,10 +102,9 @@ export default async function HomePage() {
               key={item.step}
               className="bg-slate-900 border border-slate-800 rounded-2xl p-8"
             >
-              <div className={`text-4xl font-bold mb-4 ${
-                item.color === 'emerald' ? 'text-emerald-400' :
+              <div className={`text-4xl font-bold mb-4 ${item.color === 'emerald' ? 'text-emerald-400' :
                 item.color === 'blue' ? 'text-blue-400' : 'text-amber-400'
-              }`}>
+                }`}>
                 {item.step}
               </div>
               <h3 className="text-white text-xl font-semibold mb-3">{item.title}</h3>
@@ -132,10 +131,9 @@ export default async function HomePage() {
                 key={tier.match}
                 className="bg-slate-900 border border-slate-800 rounded-xl p-6 text-center"
               >
-                <p className={`text-4xl font-bold mb-2 ${
-                  tier.color === 'amber' ? 'text-amber-400' :
+                <p className={`text-4xl font-bold mb-2 ${tier.color === 'amber' ? 'text-amber-400' :
                   tier.color === 'blue' ? 'text-blue-400' : 'text-emerald-400'
-                }`}>
+                  }`}>
                   {tier.pool}
                 </p>
                 <p className="text-white font-medium">{tier.match}</p>
@@ -161,7 +159,7 @@ export default async function HomePage() {
             Choose from our listed charities when you subscribe.
           </p>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {charities.map(charity => (
+            {charities.map((charity: any) => (
               <div
                 key={charity.id}
                 className="bg-slate-900 border border-slate-800 rounded-xl p-6"

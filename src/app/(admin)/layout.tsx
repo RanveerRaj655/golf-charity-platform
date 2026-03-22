@@ -15,12 +15,11 @@ export default async function AdminLayout({
 
   // Use service client to bypass RLS — direct DB check, no JWT dependency
   const service = createServiceClient()
-  const { data: profile } = await service
-    .from('users')
-    .select('role, full_name')
-    .eq('id', user.id)
-    .single()
-
+const { data: profile } = await service
+  .from('users')
+  .select('role, full_name')
+  .eq('id', user.id)
+  .single() as { data: { role: string; full_name: string | null } | null }
   console.log('Admin check — email:', user.email, 'role:', profile?.role)
 
   if (!profile || profile.role !== 'admin') {

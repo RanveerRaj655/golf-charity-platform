@@ -32,8 +32,8 @@ export async function POST(request: NextRequest) {
     }
 
     // Get existing subscription record if any
-    const { data: existingSubscription } = await supabase
-      .from('subscriptions')
+    const { data: existingSubscription } = await (supabase
+      .from('subscriptions') as any)
       .select('stripe_customer_id')
       .eq('user_id', user.id)
       .maybeSingle()

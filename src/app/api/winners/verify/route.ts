@@ -8,8 +8,10 @@ export async function PATCH(request: NextRequest) {
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-    const { data: profile } = await supabase
-      .from('users').select('role').eq('id', user.id).single()
+    const { data: profile } = await (supabase.from('users') as any)
+      .select('role')
+      .eq('id', user.id)
+      .single()
     if (profile?.role !== 'admin') {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
@@ -27,8 +29,8 @@ export async function PATCH(request: NextRequest) {
       update.verified_at = new Date().toISOString()
     }
 
-    const { error } = await service
-      .from('winners').update(update).eq('id', winner_id)
+    const { error } = await (service
+      .from('winners') as any).update(update).eq('id', winner_id)
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
     return NextResponse.json({ success: true })

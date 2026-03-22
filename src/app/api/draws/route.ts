@@ -11,7 +11,7 @@ export async function GET() {
     .from('draws')
     .select('*')
     .eq('status', 'published')
-    .order('created_at', { ascending: false })
+    .order('created_at', { ascending: false }) as { data: any[] | null }
 
   return NextResponse.json({ draws })
 }
@@ -26,7 +26,7 @@ export async function POST(request: NextRequest) {
     .from('users')
     .select('role')
     .eq('id', user.id)
-    .single()
+    .single() as { data: { role: string } | null }
 
   if (profile?.role !== 'admin') {
     return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
@@ -37,9 +37,9 @@ export async function POST(request: NextRequest) {
   const service = createServiceClient()
   const { data, error } = await service
     .from('draws')
-    .insert({ month_year, draw_type, status: 'pending' })
+    .insert({ month_year, draw_type, status: 'pending' } as any)
     .select()
-    .single()
+    .single() as { data: any, error: any }
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
   return NextResponse.json({ draw: data })

@@ -39,8 +39,8 @@ export function ScoreManager({
       return
     }
 
-    const { data, error: insertError } = await supabase
-      .from('scores')
+    const { data, error: insertError } = await (supabase
+      .from('scores') as any)
       .insert({ user_id: userId, stableford_score: scoreNum, played_on: date })
       .select()
       .single()
@@ -52,8 +52,8 @@ export function ScoreManager({
     }
 
     // Refresh scores list
-    const { data: updated } = await supabase
-      .from('scores')
+    const { data: updated } = await (supabase
+      .from('scores') as any)
       .select('*')
       .eq('user_id', userId)
       .order('played_on', { ascending: false })
@@ -67,7 +67,7 @@ export function ScoreManager({
 
   async function handleDelete(id: string) {
     setDeletingId(id)
-    await supabase.from('scores').delete().eq('id', id)
+    await (supabase.from('scores') as any).delete().eq('id', id)
     setScores(scores.filter(s => s.id !== id))
     setDeletingId(null)
   }

@@ -1,5 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
+import { Winner } from '@/types'
 
 export default async function WinningsPage() {
   const supabase = await createClient()
@@ -10,7 +11,7 @@ export default async function WinningsPage() {
     .from('winners')
     .select('*, draws(month_year, drawn_numbers)')
     .eq('user_id', user.id)
-    .order('created_at', { ascending: false })
+    .order('created_at', { ascending: false }) as { data: (Winner & { draws: any })[] | null }
 
   const totalWon = winnings?.reduce((sum, w) => sum + Number(w.prize_amount), 0) ?? 0
   const totalPaid = winnings?.filter(w => w.payout_status === 'paid')
@@ -98,23 +99,21 @@ export default async function WinningsPage() {
                 <div className="flex items-center gap-3 mt-4 pt-4 border-t border-slate-800">
                   <div className="flex items-center gap-2">
                     <span className="text-slate-500 text-xs">Verification:</span>
-                    <span className={`text-xs px-2 py-0.5 rounded-full border ${
-                      winning.verification_status === 'approved'
+                    <span className={`text-xs px-2 py-0.5 rounded-full border ${winning.verification_status === 'approved'
                         ? 'bg-emerald-900/50 text-emerald-400 border-emerald-800'
                         : winning.verification_status === 'rejected'
-                        ? 'bg-red-900/50 text-red-400 border-red-800'
-                        : 'bg-amber-900/50 text-amber-400 border-amber-800'
-                    }`}>
+                          ? 'bg-red-900/50 text-red-400 border-red-800'
+                          : 'bg-amber-900/50 text-amber-400 border-amber-800'
+                      }`}>
                       {winning.verification_status}
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
                     <span className="text-slate-500 text-xs">Payout:</span>
-                    <span className={`text-xs px-2 py-0.5 rounded-full border ${
-                      winning.payout_status === 'paid'
+                    <span className={`text-xs px-2 py-0.5 rounded-full border ${winning.payout_status === 'paid'
                         ? 'bg-emerald-900/50 text-emerald-400 border-emerald-800'
                         : 'bg-slate-800 text-slate-400 border-slate-700'
-                    }`}>
+                      }`}>
                       {winning.payout_status}
                     </span>
                   </div>

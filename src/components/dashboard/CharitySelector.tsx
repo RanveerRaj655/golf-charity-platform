@@ -39,8 +39,8 @@ export function CharitySelector({
     setSaving(true)
     setError(null)
 
-    const { error: upsertError } = await supabase
-      .from('charity_selections')
+    const { error: upsertError } = await (supabase
+      .from('charity_selections') as any)
       .upsert({
         user_id: userId,
         charity_id: selectedId,
@@ -75,18 +75,16 @@ export function CharitySelector({
           <button
             key={charity.id}
             onClick={() => setSelectedId(charity.id)}
-            className={`w-full text-left p-5 rounded-xl border transition-all ${
-              selectedId === charity.id
+            className={`w-full text-left p-5 rounded-xl border transition-all ${selectedId === charity.id
                 ? 'border-emerald-600 bg-emerald-950/30'
                 : 'border-slate-700 bg-slate-900 hover:border-slate-600'
-            }`}
+              }`}
           >
             <div className="flex items-start gap-4">
-              <div className={`w-5 h-5 rounded-full border-2 mt-0.5 shrink-0 flex items-center justify-center ${
-                selectedId === charity.id
+              <div className={`w-5 h-5 rounded-full border-2 mt-0.5 shrink-0 flex items-center justify-center ${selectedId === charity.id
                   ? 'border-emerald-500 bg-emerald-500'
                   : 'border-slate-600'
-              }`}>
+                }`}>
                 {selectedId === charity.id && (
                   <div className="w-2 h-2 rounded-full bg-white" />
                 )}

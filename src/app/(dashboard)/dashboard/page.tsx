@@ -1,7 +1,6 @@
 import { createClient } from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
-import type { Score, Winner, Draw } from '@/types'
 
 export default async function DashboardPage() {
   const supabase = await createClient()
@@ -9,12 +8,12 @@ export default async function DashboardPage() {
   if (!user) redirect('/login')
 
   const [
-    { data: profile },
-    { data: subscription },
-    { data: scores },
-    { data: charitySelection },
-    { data: recentDraw },
-    { data: winnings },
+    profileRes,
+    subscriptionRes,
+    scoresRes,
+    charitySelectionRes,
+    recentDrawRes,
+    winningsRes,
   ] = await Promise.all([
     supabase.from('users').select('full_name').eq('id', user.id).single(),
     supabase.from('subscriptions').select('*').eq('user_id', user.id).eq('status', 'active').maybeSingle(),
@@ -24,13 +23,19 @@ export default async function DashboardPage() {
     supabase.from('winners').select('*').eq('user_id', user.id),
   ])
 
-  const totalWon = (winnings as Winner[] | null)?.reduce((sum, w) => sum + Number(w.prize_amount), 0) ?? 0
+  const profile = profileRes.data as { full_name: string | null } | null
+  const subscription = subscriptionRes.data as { plan_type: string; current_period_end: string | null; status: string } | null
+  const scores = scoresRes.data as { id: string; stableford_score: number; played_on: string }[] | null
+  const charitySelection = charitySelectionRes.data as { contribution_percent: number; charities: { name: string } | null } | null
+  const recentDraw = recentDrawRes.data as { month_year: string } | null
+  const winnings = winningsRes.data as { id: string; prize_amount: number }[] | null
 
-  // Safely extract charity name from joined result
+  const totalWon = winnings?.reduce((sum, w) => sum + Number(w.prize_amount), 0) ?? 0
+
   const charityName = (() => {
     if (!charitySelection?.charities) return null
     const c = charitySelection.charities
-    if (Array.isArray(c)) return c[0]?.name ?? null
+    if (Array.isArray(c)) return (c[0] as any)?.name ?? null
     return (c as { name: string }).name
   })()
 
@@ -39,7 +44,6 @@ export default async function DashboardPage() {
 
   return (
     <div className="p-8">
-      {/* Header */}
       <div className="mb-8">
         <h1 className="text-2xl font-semibold text-white">
           {greeting}, {profile?.full_name?.split(' ')[0] ?? 'Golfer'}
@@ -47,7 +51,6 @@ export default async function DashboardPage() {
         <p className="text-slate-400 mt-1">Here&apos;s your activity at a glance.</p>
       </div>
 
-      {/* No subscription warning */}
       {!subscription && (
         <div className="mb-6 bg-amber-950/40 border border-amber-800 rounded-xl p-4 flex items-center justify-between">
           <div>
@@ -63,7 +66,6 @@ export default async function DashboardPage() {
         </div>
       )}
 
-      {/* Stat cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4 mb-8">
         <StatCard
           label="Subscription"
@@ -77,8 +79,8 @@ export default async function DashboardPage() {
         />
         <StatCard
           label="Scores entered"
-          value={`${(scores as Score[] | null)?.length ?? 0} / 5`}
-          sub={(scores as Score[] | null)?.[0] ? `Last: ${(scores as Score[])[0].stableford_score} pts` : 'No scores yet'}
+          value={`${scores?.length ?? 0} / 5`}
+          sub={scores?.[0] ? `Last: ${scores[0].stableford_score} pts` : 'No scores yet'}
           accent="blue"
         />
         <StatCard
@@ -90,15 +92,13 @@ export default async function DashboardPage() {
         <StatCard
           label="Total won"
           value={`£${totalWon.toFixed(2)}`}
-          sub={`${(winnings as Winner[] | null)?.length ?? 0} prize${(winnings as Winner[] | null)?.length !== 1 ? 's' : ''} won`}
+          sub={`${winnings?.length ?? 0} prize${winnings?.length !== 1 ? 's' : ''} won`}
           accent="amber"
         />
       </div>
 
-      {/* Two column layout */}
       <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
 
-        {/* Recent scores */}
         <div className="bg-slate-900 border border-slate-800 rounded-xl p-6">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-white font-medium">Recent scores</h2>
@@ -106,9 +106,9 @@ export default async function DashboardPage() {
               Manage →
             </Link>
           </div>
-          {scores && (scores as Score[]).length > 0 ? (
+          {scores && scores.length > 0 ? (
             <div className="space-y-2">
-              {(scores as Score[]).map((score, i) => (
+              {scores.map((score, i) => (
                 <div key={score.id} className="flex items-center justify-between py-2 border-b border-slate-800 last:border-0">
                   <div className="flex items-center gap-3">
                     <div className="w-6 h-6 rounded-full bg-slate-800 flex items-center justify-center text-xs text-slate-400">
@@ -135,7 +135,6 @@ export default async function DashboardPage() {
           )}
         </div>
 
-        {/* Quick actions */}
         <div className="bg-slate-900 border border-slate-800 rounded-xl p-6">
           <h2 className="text-white font-medium mb-4">Quick actions</h2>
           <div className="space-y-3">
@@ -156,7 +155,7 @@ export default async function DashboardPage() {
             <QuickAction
               href="/draws"
               title="View draws"
-              description={(recentDraw as Draw | null) ? `Latest: ${(recentDraw as Draw).month_year}` : 'No draws published yet'}
+              description={recentDraw ? `Latest: ${recentDraw.month_year}` : 'No draws published yet'}
               icon="◈"
               color="blue"
             />

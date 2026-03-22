@@ -13,7 +13,7 @@ export async function POST(request: NextRequest) {
     if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
     const { data: profile } = await supabase
-      .from('users').select('role').eq('id', user.id).single()
+      .from('users').select('role').eq('id', user.id).single() as { data: { role: string } | null }
     if (profile?.role !== 'admin') {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
@@ -23,14 +23,14 @@ export async function POST(request: NextRequest) {
 
     // Get draw
     const { data: draw } = await service
-      .from('draws').select('*').eq('id', draw_id).single()
+      .from('draws').select('*').eq('id', draw_id).single() as { data: any | null }
     if (!draw) return NextResponse.json({ error: 'Draw not found' }, { status: 404 })
 
     // Get all active subscribers with scores
     const { data: activeSubscriptions } = await service
       .from('subscriptions')
       .select('user_id, plan_type')
-      .eq('status', 'active')
+      .eq('status', 'active') as { data: any[] | null }
 
     if (!activeSubscriptions || activeSubscriptions.length === 0) {
       return NextResponse.json({ error: 'No active subscribers' }, { status: 400 })
@@ -47,7 +47,7 @@ export async function POST(request: NextRequest) {
         .select('stableford_score')
         .eq('user_id', userId)
         .order('played_on', { ascending: false })
-        .limit(5)
+        .limit(5) as { data: any[] | null }
 
       if (scores && scores.length > 0) {
         entries.push({
@@ -89,7 +89,7 @@ export async function POST(request: NextRequest) {
     const status = publish ? 'published' : 'simulated'
 
     // Update draw
-    await service.from('draws').update({
+    await (service.from('draws') as any).update({
       drawn_numbers: drawnNumbers,
       status,
       jackpot_amount: jackpotTotal,
@@ -98,7 +98,7 @@ export async function POST(request: NextRequest) {
     }).eq('id', draw_id)
 
     // Save draw entries
-    await service.from('draw_entries').upsert(
+    await (service.from('draw_entries') as any).upsert(
       entries.map(e => {
         const result = results.find(r => r.userId === e.user_id)
         return {
@@ -141,7 +141,7 @@ export async function POST(request: NextRequest) {
       })
 
       if (winnerRows.length > 0) {
-        await service.from('winners').insert(winnerRows)
+        await (service.from('winners') as any).insert(winnerRows)
       }
 
       // Save prize pool record
@@ -152,7 +152,7 @@ export async function POST(request: NextRequest) {
         pool_4match: pool.pool4match,
         pool_3match: pool.pool3match,
         active_subscribers: activeSubscriptions.length,
-      }, { onConflict: 'draw_month' })
+      } as any, { onConflict: 'draw_month' })
     }
 
     return NextResponse.json({

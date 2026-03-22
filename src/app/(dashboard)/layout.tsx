@@ -17,14 +17,14 @@ export default async function DashboardLayout({
     .from('users')
     .select('full_name, role')
     .eq('id', user.id)
-    .single()
+    .single() as { data: { full_name: string | null, role: 'user' | 'admin' } | null }
 
   const { data: subscription } = await supabase
     .from('subscriptions')
     .select('status, plan_type, current_period_end')
     .eq('user_id', user.id)
     .eq('status', 'active')
-    .maybeSingle()
+    .maybeSingle() as { data: { status: string, plan_type: string, current_period_end: string | null } | null }
 
   const navItems = [
     { href: '/dashboard', label: 'Overview', icon: '▦' },
